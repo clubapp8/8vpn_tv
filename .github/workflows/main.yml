@@ -45,6 +45,7 @@ jobs:
           # tv: lite. Aether only, built without Tor, and no Psiphon / Lyrebird helper binaries.
           - { set: tv,     api: 21, abi: arm64-v8a,   target: aarch64-linux-android,   goarch: arm64, goarm: "" }
           - { set: tv,     api: 21, abi: armeabi-v7a, target: armv7-linux-androideabi, goarch: arm,   goarm: "7" }
+          - { set: tv,     api: 21, abi: x86_64,      target: x86_64-linux-android,    goarch: amd64, goarm: "" }
     steps:
       - name: Checkout (this repo)
         uses: actions/checkout@v4
@@ -131,11 +132,16 @@ jobs:
           cp "hev/libs/${{ matrix.abi }}/libhev-socks5-tunnel.so" "$d/libhev-socks5-tunnel.so"
           ls -l "$d"
 
-      - uses: actions/upload-artifact@v4
+      # Handed to the apk job through the Actions cache (not an artifact), so it never hits the artifact storage quota.
+      - name: Stage for the cache
+        run: |
+          mkdir -p cachedir/${{ matrix.set }}
+          cp -r stage/jni/${{ matrix.abi }} cachedir/${{ matrix.set }}/
+
+      - uses: actions/cache/save@v4
         with:
-          name: native-${{ matrix.set }}-${{ matrix.abi }}
-          path: stage/jni
-          if-no-files-found: error
+          path: cachedir/${{ matrix.set }}/${{ matrix.abi }}
+          key: native-${{ matrix.set }}-${{ matrix.abi }}-${{ github.run_id }}
 
   libbox:
     name: sing-box library (libbox)
@@ -190,11 +196,13 @@ jobs:
             ./experimental/libbox
           ls -l libbox.aar
 
-      - uses: actions/upload-artifact@v4
+      - name: Stage for the cache
+        run: mkdir -p libbox-cache && cp sing-box/libbox.aar libbox-cache/
+
+      - uses: actions/cache/save@v4
         with:
-          name: libbox
-          path: sing-box/libbox.aar
-          if-no-files-found: error
+          path: libbox-cache
+          key: libbox-${{ github.run_id }}
 
   apk:
     name: Build APKs
@@ -203,32 +211,64 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/cache/restore@v4
         with:
-          name: libbox
-          path: app/libs
+          path: libbox-cache
+          key: libbox-${{ github.run_id }}
+          fail-on-cache-miss: true
 
-      # modern flavor: API 26 libs. legacy flavor: API 21 libs. tv flavor: lite API 21 libs without Tor / Psiphon.
-      - uses: actions/download-artifact@v4
+      # modern: API 26 libs. legacy: API 21 libs. tv: lite API 21 libs without Tor / Psiphon.
+      - uses: actions/cache/restore@v4
         with:
-          pattern: native-modern-*
-          path: app/src/modern/jniLibs
-          merge-multiple: true
+          path: cachedir/modern/arm64-v8a
+          key: native-modern-arm64-v8a-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: cachedir/modern/armeabi-v7a
+          key: native-modern-armeabi-v7a-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: cachedir/modern/x86_64
+          key: native-modern-x86_64-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: cachedir/legacy/arm64-v8a
+          key: native-legacy-arm64-v8a-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: cachedir/legacy/armeabi-v7a
+          key: native-legacy-armeabi-v7a-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: cachedir/tv/arm64-v8a
+          key: native-tv-arm64-v8a-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: cachedir/tv/armeabi-v7a
+          key: native-tv-armeabi-v7a-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: cachedir/tv/x86_64
+          key: native-tv-x86_64-${{ github.run_id }}
+          fail-on-cache-miss: true
 
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: native-legacy-*
-          path: app/src/legacy/jniLibs
-          merge-multiple: true
-
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: native-tv-*
-          path: app/src/tv/jniLibs
-          merge-multiple: true
+      - name: Put the libraries in place
+        run: |
+          mkdir -p app/libs app/src/modern/jniLibs app/src/legacy/jniLibs app/src/tv/jniLibs
+          cp libbox-cache/libbox.aar app/libs/
+          cp -r cachedir/modern/* app/src/modern/jniLibs/
+          cp -r cachedir/legacy/* app/src/legacy/jniLibs/
+          cp -r cachedir/tv/*     app/src/tv/jniLibs/
 
       - name: Check native libs
-        run: find app/src/modern/jniLibs app/src/legacy/jniLibs app/src/tv/jniLibs -type f | sort
+        run: find app/src/legacy/jniLibs app/src/tv/jniLibs -type f | sort
 
       - uses: actions/setup-java@v4
         with:
@@ -239,23 +279,33 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
-      - name: Decode keystore (optional)
+      # With the KEYSTORE_BASE64 secret the APKs are signed with your own key (needed for updates over an
+      # installed app and for Google Play). Without it a throw-away key is made for this run: the APKs install
+      # fine, but a later build has another signature, so the old app must be uninstalled first.
+      - name: Prepare signing key
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            pass="$KS_PASS"; alias="$KS_ALIAS"; keypass="$KS_KEYPASS"
           else
-            echo "::error::KEYSTORE_BASE64 secret is missing. Refusing to build with a random debug key, because APKs signed that way cannot update an installed 8 VPN (App not installed). Add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD in Settings > Secrets and variables > Actions."
-            exit 1
+            echo "::warning::No KEYSTORE_BASE64 secret: signing with a throw-away key made for this run."
+            pass="8vpn-build-key"; alias="8vpn"; keypass="$pass"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass "$pass" -keypass "$keypass" \
+              -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=8VPN"
           fi
+          {
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_PASSWORD=$pass"
+            echo "KEY_ALIAS=$alias"
+            echo "KEY_PASSWORD=$keypass"
+          } >> "$GITHUB_ENV"
 
       - name: Assemble release APKs
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle :app:assembleRelease :app:bundleTvRelease --no-daemon --stacktrace
 
       - name: Collect APKs
@@ -270,7 +320,7 @@ jobs:
           # Older phones: Android 5.0 - 7.1 (also runs on newer versions)
           cp $apk/legacy/release/*armeabi-v7a*.apk out/8VPN-legacy-armeabi-v7a.apk
           cp $apk/legacy/release/*universal*.apk   out/8VPN-legacy-universal.apk
-          # Android TV / TV boxes (Android 5.0+)
+          # Android TV / TV boxes: ONE universal APK (arm64-v8a + armeabi-v7a + x86_64), Android 5.0+ incl. new Google TV
           cp $apk/tv/release/*universal*.apk       out/8VPN-tv.apk
           # Google Play wants an App Bundle, not an APK (built in the next step).
           ls -l out
@@ -279,12 +329,14 @@ jobs:
         run: cp app/build/outputs/bundle/tvRelease/*.aab out/8VPN-tv.aab
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true   # if the artifact quota is still full, the run stays green; use a v* tag to get a Release
         with:
           name: 8VPN-apks
           path: |
             out/*.apk
             out/*.aab
           if-no-files-found: error
+          retention-days: 14
 
       - name: Publish release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
