@@ -65,7 +65,7 @@ android {
     }
 
     // Per flavor: armeabi-v7a, arm64-v8a and a universal APK (whatever ABIs have native libs:
-    // modern = v7a + v8a + x86_64, legacy / tv = v7a + v8a).
+    // modern = v7a + v8a + x86_64, legacy = v7a + v8a, tv = v7a + v8a + x86_64).
     splits {
         abi {
             isEnable = true

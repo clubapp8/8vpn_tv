@@ -3,6 +3,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- libbox declares minSdk 23; the app never loads it below Android 6 (see SingBox.available). -->
+    <uses-sdk tools:overrideLibrary="go.libbox.gojni" />
+
     <!-- Not required, so the APK also installs on TV boxes that do not report the leanback feature. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

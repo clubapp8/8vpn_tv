@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Legacy overlay (Android 5.0+). libbox declares minSdk 23; the app never loads it below Android 6 (see SingBox.available). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-sdk tools:overrideLibrary="go.libbox.gojni" />
+</manifest>

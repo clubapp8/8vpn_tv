@@ -87,7 +87,7 @@ Ports: SOCKS5 `1819` (configurable), Tor `1820`, Psiphon `1821`, optional HTTP `
 | --- | --- |
 | `8VPN-arm64-v8a.apk` / `8VPN-armeabi-v7a.apk` / `8VPN-universal.apk` | Android 8.0 and newer (normal build) |
 | `8VPN-legacy-armeabi-v7a.apk` / `8VPN-legacy-universal.apk` | Older phones, Android 5.0 – 7.1 (sing-box needs Android 6+, on 5.x hev-socks5-tunnel is used) |
-| `8VPN-tv.apk`, `8VPN-tv.aab` | Android TV and TV boxes (Android 5.0+), lite build without Psiphon and Tor: shows up on the TV home screen, remote-control (D-pad) navigation. The `.aab` is the file for Google Play |
+| `8VPN-tv.apk`, `8VPN-tv.aab` | Android TV and TV boxes, one universal APK (arm64 + 32-bit + x86_64, Android 5.0+ incl. new Google TV), lite build without Psiphon and Tor: shows up on the TV home screen, remote-control (D-pad) navigation. The `.aab` is the file for Google Play |
 
 ## Notes
 
@@ -184,7 +184,7 @@ Ports: SOCKS5 `1819` (configurable), Tor `1820`, Psiphon `1821`, optional HTTP `
 | --- | --- |
 | `8VPN-arm64-v8a.apk` / `8VPN-armeabi-v7a.apk` / `8VPN-universal.apk` | اندروید ۸ و بالاتر (نسخه‌ی معمولی) |
 | `8VPN-legacy-armeabi-v7a.apk` / `8VPN-legacy-universal.apk` | گوشی‌های قدیمی، اندروید ۵ تا ۷٫۱ (sing-box به اندروید ۶ به بالا نیاز دارد؛ روی ۵ از hev-socks5-tunnel استفاده می‌شود) |
-| `8VPN-tv.apk`، `8VPN-tv.aab` | اندروید تی‌وی و باکس‌های تلویزیونی (اندروید ۵ به بالا)، نسخه‌ی سبک بدون Psiphon و Tor: در صفحه‌ی اصلی TV نمایش داده می‌شود و با ریموت کار می‌کند. فایل `.aab` برای گوگل پلی است |
+| `8VPN-tv.apk`، `8VPN-tv.aab` | اندروید تی‌وی و باکس‌های تلویزیونی، یک APK یونیورسال (arm64 و ۳۲ بیتی و x86_64، اندروید ۵ به بالا، شامل Google TV جدید)، نسخه‌ی سبک بدون Psiphon و Tor: در صفحه‌ی اصلی TV نمایش داده می‌شود و با ریموت کار می‌کند. فایل `.aab` برای گوگل پلی است |
 
 ## نکته‌ها
 
