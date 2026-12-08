@@ -1,4 +1,4 @@
-name: Build APKs
+name: Build APK
 
 on:
   push:
@@ -218,7 +218,7 @@ jobs:
       # Same gomobile fork, flags and Java package as sing-box's own Android build
       # (cmd/internal/build_libbox), with only the features this app needs:
       # the gVisor TUN stack and the Clash API that libbox's service always creates (no Tailscale, no Naive).
-      # arm + arm64 cover the APKs that are published.
+      # arm + arm64 cover the TV boxes (x86_64 falls back to hev-socks5-tunnel).
       - name: Build libbox.aar
         working-directory: sing-box
         env:
@@ -247,7 +247,7 @@ jobs:
           if-no-files-found: error
 
   apk:
-    name: Build APKs
+    name: Build APK
     needs: [native, fxcore, libbox]
     runs-on: ubuntu-latest
     steps:
@@ -288,26 +288,23 @@ jobs:
             exit 1
           fi
 
-      - name: Assemble release APKs
+      - name: Assemble release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Collect APKs
+      - name: Collect APK
         run: |
           mkdir -p out
-          cd app/build/outputs/apk/release
-          ls -l
-          cp *armeabi-v7a*.apk ../../../../../out/8VPN-armeabi-v7a.apk
-          cp *arm64-v8a*.apk   ../../../../../out/8VPN-arm64-v8a.apk
-          cp *universal*.apk   ../../../../../out/8VPN-universal.apk
-          ls -l ../../../../../out
+          ls -l app/build/outputs/apk/release
+          cp app/build/outputs/apk/release/app-release.apk out/8vpn_tv_universal.apk
+          ls -l out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: 8VPN-apks
+          name: 8vpn_tv_universal
           path: out/*.apk
           if-no-files-found: error
 
