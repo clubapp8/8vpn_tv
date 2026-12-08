@@ -2,19 +2,18 @@
 
 <img src="banners/github-banner-en.png" alt="8 VPN" width="100%">
 
-**[English](#english) · [فارسی](#فارسی)**
+**English · [فارسی](README.fa.md) · [日本語](README.ja.md)**
 
+[![Latest release](https://img.shields.io/github/v/release/clubapp8/8vpn?label=latest%20release&logo=github)](https://github.com/clubapp8/8vpn/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-@Clubapp8-26A5E4?logo=telegram&logoColor=white)](https://t.me/Clubapp8)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-![Version](https://img.shields.io/badge/version-6.8-brightgreen)
+![Version](https://img.shields.io/badge/version-8.8-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-Android%208%2B-3DDC84?logo=android&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
 
 </div>
 
 ---
-
-<a id="english"></a>
 
 # 8 VPN — English
 
@@ -23,31 +22,45 @@ Jetpack Compose, Material 3, dark by default, English and Persian (RTL).
 
 📢 Telegram channel: <https://t.me/Clubapp8>
 
+## Latest release
+
+⬇️ **[Download the latest version](https://github.com/clubapp8/8vpn/releases/latest)**: opens the newest release on GitHub, with the APK files under *Assets*.
+
 ## Features
 
+- **Firefox VPN** (new in 8.8): a fourth core next to Aether, Psiphon and Tor. Sign in with your own free Firefox Account (the app links to <https://accounts.mozilla.org>, <https://accounts.firefox.com> and a temporary mail, <https://boomlify.com>, for making one). Server: Auto, Fast or a country you choose. It runs alone (**Firefox**) or behind Aether (**Aether → Firefox**: Mozilla is reached through Aether, HTTP/2 is used then), with the same Auto / Fast / chosen-country server options.
+  - **Sign in with the browser**: if the sign-in form is refused (Mozilla's security check, a blocked network, a Google/Apple account) the app offers Mozilla's own sign-in page, inside the app; a button below the form opens it any time. The password never reaches the app.
+  - **Account management**: order (up/down), turn each account on or off, update its data, "use now" while connected, and the percent of data after which the next account takes over.
+  - **Daily usage chart** per account (or all together, 7 or 30 days), counted from the data left on each account. Light bars drawn on a plain Canvas.
+  - **Low-data alert**: a notification when an account passes the percent you choose (default 90%) and when the active account changes. The ongoing notification also shows the data left.
+  - **Backup and restore** of the accounts between devices: saved with the system file picker and locked with a password you choose (AES-256-GCM).
 - **Two modes**: VPN (the whole device goes through the tunnel) or Proxy-only (a local SOCKS5 and optional HTTP proxy). The VPN / Proxy choice and the route switcher live in **Settings**, so the home screen stays clean.
 - **Route switcher**: Aether, Aether → Psiphon, Aether → Tor, Psiphon only, Tor only, and the reverse routes (Psiphon → MASQUE, Tor → MASQUE).
   Aether protocols: MASQUE, WireGuard, WARP-in-MASQUE (Gool), WARP-in-WARP (Gool classic) and MASQUE-in-MASQUE. Psiphon has region and mode selection, Tor has bridge options including **custom bridges** (obfs4 and webtunnel lines in a fixed-size scrollable box, with a button to get bridges from the Telegram bot @GetBridgesBot and paste them).
 - **Smart reconnect**: reconnects when the core dies, when pings fail, or when the network changes (Wi-Fi ↔ mobile data). It retries with a fresh gateway scan, or goes back quickly to the last working gateway.
 - **Custom endpoint**: set your own gateway `IP:port` (outer and inner hop) and skip the scan.
-- **Share the proxy with other devices**: let a laptop or another phone use the SOCKS5 / HTTP proxy through your hotspot or USB tethering. The *Share SOCKS5 and HTTP* section lists every address you can connect to in one box (tap to copy), with separate switches for HTTP on this phone and for other devices.
-- **One address for everything**: *Share everything on one address* gives SOCKS5 and HTTP on a single port (default `1830`) that always carries the **final output** of the connected mode (Aether, Aether → Psiphon, Aether → Tor, Psiphon only or Tor only).
 - **Split tunneling**: include only selected apps or exclude them.
 - **Routing rules**: block list and direct list (domains, IPs, CIDR, ports), custom DNS inside the tunnel, upstream proxy (`socks5://` or `http://`).
-- **Pause and resume**: the Stop button turns the VPN off while the core keeps running, so Start resumes at once.
 - **Tuning**: scan level, obfuscation profile, IP version, performance profile, TUN MTU, TCP buffer, ping interval and failure count, connection attempts and delay, extra Aether arguments.
 - **Live info**: ping, download/upload speed, link speed, exit IP with country flag, the reason of the last drop, and logs you can copy or share.
 - **Update check**: checks the latest GitHub release from the About screen. It never downloads or installs anything by itself.
-- **Collapsible settings**: General, Split tunneling, Core and protocol, Routing, Psiphon, Tor, Share SOCKS5 and HTTP, Advanced and Clear cache are separate sections, and a logs button sits at the top of Settings.
+- **Collapsible settings**: General, Split tunneling, Core and protocol, Routing, Psiphon, Tor, Proxy ports, Advanced and Clear cache are separate sections, and a logs button sits at the top of Settings.
+- **Home-screen widget** (connect / disconnect, data left, 7-day mini chart) and a **long-press shortcut** on the app icon that connects or disconnects.
 - Quick Settings tile (toggle the VPN from the status bar), start on boot, battery-optimization shortcut, dynamic color (Android 12+), dark / light theme.
 - English and Persian UI with full RTL support.
+
+## Android TV
+
+The same app (and the same `8VPN-universal.apk`) runs on Android TV / Google TV boxes. There is no separate TV app:
+on a TV the app shows a two-pane screen (connect button on the left, details on the right), larger text, a clear
+focus ring for the remote, and a launcher banner. Use the D-pad: OK presses, Back goes back.
+If the TV has no VPN permission dialog, turn off VPN mode in Settings and use the local proxy.
 
 ## Screenshots
 
 <p align="center">
   <img src="screenshots/01-home.jpg" width="180" alt="Home, connected">
   <img src="screenshots/02-settings.jpg" width="180" alt="Settings sections">
-  <img src="screenshots/03-share.jpg" width="180" alt="Share SOCKS5 and HTTP">
   <img src="screenshots/04-light-theme.jpg" width="180" alt="Light theme">
   <img src="screenshots/05-about.jpg" width="180" alt="About">
 </p>
@@ -59,7 +72,7 @@ VPN mode:    apps -> VpnService (TUN) -> sing-box (gVisor stack) -> SOCKS5 127.0
 Proxy-only:  apps -> SOCKS5 127.0.0.1:1819 (or HTTP 127.0.0.1:1822) -> Aether / Psiphon / Tor -> internet
 ```
 
-Ports: SOCKS5 `1819` (configurable), Tor `1820`, Psiphon `1821`, optional HTTP `1822` (configurable), shared single address `1830` (configurable, listens on `0.0.0.0` by default).
+Ports: SOCKS5 `1819` (configurable), Tor `1820`, Psiphon `1821`, optional HTTP `1822` (configurable).
 
 **TUN engines** (Settings → VPN engine):
 
@@ -77,121 +90,17 @@ Ports: SOCKS5 `1819` (configurable), Tor `1820`, Psiphon `1821`, optional HTTP `
 | **Psiphon** (psiphon-tunnel-core) | Censorship circumvention route | <https://github.com/Psiphon-Labs/psiphon-tunnel-core> | GPL-3.0 |
 | **Tor** | Onion routing route | <https://www.torproject.org> | BSD-3-Clause |
 | **Lyrebird** | Tor pluggable transports (obfs4, webtunnel) | <https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird> | BSD-3-Clause |
+| **Firefox VPN core** (arman-vpn-client by armanlife, uses Mozilla's servers) | Firefox VPN route | <https://github.com/armanlife/arman-vpn-client> | GPL-3.0 |
 | **hev-socks5-tunnel** | Fallback TUN → SOCKS5 engine | <https://github.com/heiher/hev-socks5-tunnel> | MIT |
 
 > Please check each upstream repository for its current license terms.
 
-## Which APK do I need?
-
-| File | For |
-| --- | --- |
-| `8VPN-arm64-v8a.apk` / `8VPN-armeabi-v7a.apk` / `8VPN-universal.apk` | Android 8.0 and newer (normal build) |
-| `8VPN-legacy-armeabi-v7a.apk` / `8VPN-legacy-universal.apk` | Older phones, Android 5.0 – 7.1 (sing-box needs Android 6+, on 5.x hev-socks5-tunnel is used) |
-| `8VPN-tv.apk`, `8VPN-tv.aab` | Android TV and TV boxes, one universal APK (arm64 + 32-bit + x86_64, Android 5.0+ incl. new Google TV), lite build without Psiphon and Tor: shows up on the TV home screen, remote-control (D-pad) navigation. The `.aab` is the file for Google Play |
-
 ## Notes
 
+- Firefox VPN is an unofficial client. Firefox and Mozilla are trademarks of Mozilla; 8 VPN is not made or endorsed by Mozilla. Use only accounts you are allowed to use and follow Mozilla's terms.
+
 - Aether is AGPL-3.0, so this project is AGPL-3.0 too (see [LICENSE](LICENSE)).
+- The Firefox VPN core (arman-vpn-client by armanlife, GPL-3.0) is downloaded and built from upstream by the workflow; only its small runner (`fxcore/main.go`) is in this repository. It is credited in the app under Settings → Firefox VPN and About.
 - Aether's trademark policy asks derivative products to use their own name and branding, so the app is named **8 VPN** and the core is only credited.
 - The Psiphon region list is static; the real set depends on Psiphon's servers.
 - Custom Tor bridges only support obfs4, webtunnel and plain bridges; other transports are skipped.
-- Sharing the proxy lets anyone on the same hotspot or Wi-Fi network use it. Use a strong hotspot password and turn sharing off when you are done.
-
----
-
-<a id="فارسی"></a>
-
-<div dir="rtl" align="right">
-
-<img src="banners/github-banner-fa.png" alt="8 VPN" width="100%">
-
-# 8VPN — فارسی
-
-یک کلاینت سبک VPN برای اندروید، ساخته‌شده روی هسته‌ی **Aether**، با **sing-box** (کتابخانه‌ی libbox) به‌عنوان موتور پیش‌فرض TUN و **hev-socks5-tunnel** به‌عنوان جایگزین.
-با Jetpack Compose و Material 3، پیش‌فرض تیره، با رابط فارسی (راست‌به‌چپ) و انگلیسی.
-
-📢 کانال تلگرام: <https://t.me/Clubapp8>
-
-## امکانات
-
-- **دو حالت**: VPN (کل دستگاه از تونل رد می‌شود) یا فقط پروکسی (یک SOCKS5 محلی و در صورت نیاز پروکسی HTTP). انتخاب حالت VPN / پروکسی و مسیر در **تنظیمات** است تا صفحه‌ی اصلی ساده بماند.
-- **انتخاب مسیر**: Aether، Aether ← Psiphon، Aether ← Tor، فقط Psiphon، فقط Tor و مسیرهای معکوس (Psiphon ← MASQUE و Tor ← MASQUE).
-  پروتکل‌های Aether: MASQUE، WireGuard، WARP-in-MASQUE (Gool)، WARP-in-WARP (Gool classic) و MASQUE-in-MASQUE. برای Psiphon انتخاب منطقه و حالت و برای Tor گزینه‌های بریج هست، از جمله **بریج دلخواه** (خط‌های obfs4 و webtunnel در یک کادر اسکرول‌شونده با اندازه‌ی ثابت، و دکمه‌ای برای گرفتن بریج از ربات تلگرام @GetBridgesBot و چسباندن آن).
-- **اتصال مجدد هوشمند**: اگر هسته از کار بیفتد، پینگ‌ها شکست بخورند یا شبکه عوض شود (وای‌فای ↔ دیتای موبایل) دوباره وصل می‌شود؛ یا با اسکن تازه‌ی گیت‌وی تلاش می‌کند یا سریع به آخرین گیت‌وی سالم برمی‌گردد.
-- **اندپوینت دلخواه**: گیت‌وی خودتان را به‌صورت `IP:port` (پرش بیرونی و داخلی) بدهید تا اسکن انجام نشود.
-- **اشتراک‌گذاری پروکسی با دستگاه‌های دیگر**: از طریق هات‌اسپات یا USB tethering، لپ‌تاپ یا گوشی دیگر می‌تواند از SOCKS5 / HTTP گوشی استفاده کند. بخش *اشتراک SOCKS5 و HTTP* همه‌ی آدرس‌های قابل اتصال را در یک کادر نشان می‌دهد (با لمس کپی می‌شود) و برای HTTP روی همین گوشی و روی دستگاه‌های دیگر کلید جداگانه دارد.
-- **یک آدرس برای همه‌چیز**: گزینه‌ی *اشتراک همه‌چیز روی یک آدرس* یک پورت واحد (پیش‌فرض `1830`) برای SOCKS5 و HTTP می‌دهد که همیشه **خروجی نهایی** حالت متصل‌شده را شیر می‌کند (Aether، Aether ← Psiphon، Aether ← Tor، فقط Psiphon یا فقط Tor).
-- **تونل‌سازی انتخابی (Split tunneling)**: فقط برنامه‌های انتخاب‌شده یا همه به‌جز آن‌ها.
-- **قوانین مسیریابی**: فهرست بلاک و فهرست مستقیم (دامنه، IP، CIDR، پورت)، DNS دلخواه داخل تونل و پروکسی بالادستی (`socks5://` یا `http://`).
-- **توقف و ادامه**: دکمه‌ی Stop فقط VPN را خاموش می‌کند و هسته روشن می‌ماند، پس Start فوری ادامه می‌دهد.
-- **تنظیمات دقیق**: سطح اسکن، پروفایل مبهم‌سازی، نسخه‌ی IP، پروفایل کارایی، MTU و بافر TCP، فاصله و تعداد خطای پینگ، تعداد و فاصله‌ی تلاش‌های اتصال و آرگومان‌های اضافه‌ی Aether.
-- **اطلاعات زنده**: پینگ، سرعت دانلود و آپلود، سرعت لینک، IP خروجی همراه با پرچم کشور، دلیل آخرین قطع شدن و لاگ‌هایی که می‌توانید کپی یا ارسال کنید.
-- **بررسی آپدیت**: از صفحه‌ی About آخرین ریلیز گیت‌هاب را چک می‌کند و خودش چیزی دانلود یا نصب نمی‌کند.
-- **تنظیمات تاشو**: General، Split tunneling، Core and protocol، Routing، Psiphon، Tor، اشتراک SOCKS5 و HTTP، Advanced و Clear cache هرکدام بخش جداگانه دارند و دکمه‌ی لاگ‌ها بالای تنظیمات است.
-- کاشی تنظیمات سریع (وصل و قطع VPN از نوار اعلان‌ها)، اجرا هنگام بوت، میان‌بر مجوز باتری، رنگ پویا (اندروید ۱۲+)، تم تیره و روشن.
-- رابط فارسی و انگلیسی با پشتیبانی کامل از راست‌به‌چپ.
-
-## تصاویر برنامه
-
-<p align="center">
-  <img src="screenshots/01-home.jpg" width="180" alt="صفحه‌ی اصلی، متصل">
-  <img src="screenshots/02-settings.jpg" width="180" alt="بخش‌های تنظیمات">
-  <img src="screenshots/03-share.jpg" width="180" alt="اشتراک SOCKS5 و HTTP">
-  <img src="screenshots/04-light-theme.jpg" width="180" alt="تم روشن">
-  <img src="screenshots/05-about.jpg" width="180" alt="درباره">
-</p>
-
-## نحوه‌ی کار
-
-</div>
-
-```
-حالت VPN:        apps -> VpnService (TUN) -> sing-box (gVisor stack) -> SOCKS5 127.0.0.1:1819 -> Aether / Psiphon / Tor -> internet
-فقط پروکسی:      apps -> SOCKS5 127.0.0.1:1819 (or HTTP 127.0.0.1:1822) -> Aether / Psiphon / Tor -> internet
-```
-
-<div dir="rtl" align="right">
-
-پورت‌ها: SOCKS5 روی `1819` (قابل تغییر)، Tor روی `1820`، Psiphon روی `1821` و HTTP اختیاری روی `1822` (قابل تغییر) و آدرس واحد اشتراکی روی `1830` (قابل تغییر؛ پیش‌فرض روی `0.0.0.0` گوش می‌دهد).
-
-**موتورهای TUN** (تنظیمات ← موتور VPN):
-
-- **sing-box** (پیش‌فرض): DNS را خود sing-box جواب می‌دهد (DNS روی TCP از طریق پروکسی). برای Psiphon و Tor، UDP غیر از DNS فوراً رد می‌شود تا برنامه‌ها از QUIC به TCP برگردند.
-- **hev-socks5-tunnel**: جایگزین سبک. اگر کتابخانه‌ی sing-box نباشد یا اجرا نشود، برنامه خودکار به آن برمی‌گردد.
-
-## موتورها و منابع
-
-<img src="banners/engines-banner.png" alt="Engines" width="100%">
-
-</div>
-
-<div dir="rtl" align="right">
-
-| مولفه | نقش | لینک | مجوز |
-|---|---|---|---|
-| **Aether** (CluvexStudio) | هسته‌ی اصلی برای همه‌ی مسیرها | <https://github.com/CluvexStudio/Aether> | AGPL-3.0 |
-| **sing-box** (libbox) | موتور پیش‌فرض TUN (با استک gVisor) | <https://github.com/SagerNet/sing-box> | GPL-3.0 با شروط اضافه |
-| **Psiphon** (psiphon-tunnel-core) | مسیر عبور از فیلترینگ | <https://github.com/Psiphon-Labs/psiphon-tunnel-core> | GPL-3.0 |
-| **Tor** | مسیر روتینگ پیازی | <https://www.torproject.org> | BSD-3-Clause |
-| **Lyrebird** | پلاگین‌های ترنسپورت Tor (obfs4 و webtunnel) | <https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird> | BSD-3-Clause |
-| **hev-socks5-tunnel** | موتور جایگزین TUN به SOCKS5 | <https://github.com/heiher/hev-socks5-tunnel> | MIT |
-
-> مجوز دقیق و فعلی هر پروژه را در مخزن اصلی خودش بررسی کنید.
-
-## کدام APK را نصب کنم؟
-
-| فایل | مناسب برای |
-| --- | --- |
-| `8VPN-arm64-v8a.apk` / `8VPN-armeabi-v7a.apk` / `8VPN-universal.apk` | اندروید ۸ و بالاتر (نسخه‌ی معمولی) |
-| `8VPN-legacy-armeabi-v7a.apk` / `8VPN-legacy-universal.apk` | گوشی‌های قدیمی، اندروید ۵ تا ۷٫۱ (sing-box به اندروید ۶ به بالا نیاز دارد؛ روی ۵ از hev-socks5-tunnel استفاده می‌شود) |
-| `8VPN-tv.apk`، `8VPN-tv.aab` | اندروید تی‌وی و باکس‌های تلویزیونی، یک APK یونیورسال (arm64 و ۳۲ بیتی و x86_64، اندروید ۵ به بالا، شامل Google TV جدید)، نسخه‌ی سبک بدون Psiphon و Tor: در صفحه‌ی اصلی TV نمایش داده می‌شود و با ریموت کار می‌کند. فایل `.aab` برای گوگل پلی است |
-
-## نکته‌ها
-
-- Aether مجوز AGPL-3.0 دارد، پس این پروژه هم AGPL-3.0 است (فایل [LICENSE](LICENSE)).
-- سیاست علامت تجاری Aether از محصولات مشتق می‌خواهد نام و برند خودشان را داشته باشند؛ برای همین برنامه **8VPN** نام دارد و از هسته فقط به‌عنوان منبع یاد می‌شود.
-- فهرست مناطق Psiphon ثابت است و مجموعه‌ی واقعی به سرورهای Psiphon بستگی دارد.
-- بریج‌های دلخواه Tor فقط obfs4 و webtunnel و بریج ساده را پشتیبانی می‌کنند؛ بقیه رد می‌شوند.
-- با اشتراک‌گذاری پروکسی، هر کسی روی همان هات‌اسپات یا شبکه‌ی وای‌فای می‌تواند از آن استفاده کند. رمز هات‌اسپات را قوی بگذارید و بعد از کار اشتراک را خاموش کنید.
-
-</div>
