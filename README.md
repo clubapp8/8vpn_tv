@@ -51,7 +51,7 @@ Jetpack Compose, Material 3, dark by default, English and Persian (RTL).
 
 ## Android TV
 
-The same app (and the same `8VPN-universal.apk`) runs on Android TV / Google TV boxes. There is no separate TV app:
+One universal APK (`8vpn_tv_universal.apk`, all ABIs in one file) runs on Android TV / Google TV boxes. There is no separate TV app:
 on a TV the app shows a two-pane screen (connect button on the left, details on the right), larger text, a clear
 focus ring for the remote, and a launcher banner. Use the D-pad: OK presses, Back goes back.
 If the TV has no VPN permission dialog, turn off VPN mode in Settings and use the local proxy.

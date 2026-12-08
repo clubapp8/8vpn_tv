@@ -43,15 +43,8 @@ android {
         }
     }
 
-    // Three outputs: armeabi-v7a, arm64-v8a and a universal APK (v7a + v8a + x86_64).
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
-        }
-    }
+    // One APK only: "8vpn_tv universal". No ABI splits, so armeabi-v7a, arm64-v8a and x86_64
+    // native libs are all packed into the same file and Android TV picks the right one itself.
 
     // The Aether / Psiphon / Lyrebird executables ship as lib*.so and are run from
     // nativeLibraryDir, so they must be extracted to disk.
