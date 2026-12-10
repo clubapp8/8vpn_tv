@@ -308,4 +308,8 @@
     <string name="sni_base_note">Always www.cloudflare.com, the fixed name of the older versions.</string>
     <string name="sni_auto_note">The core tests its own list of names and uses the best one that passes (works on networks that block www.cloudflare.com).</string>
     <string name="tv_no_vpn_dialog">This TV cannot show the VPN permission dialog. Turn off VPN mode in Settings to use the local proxy instead.</string>
+    <string name="sni_button">SNI: %1$s</string>
+    <string name="sni_dialog_title">Custom SNI</string>
+    <string name="sni_list_line">SNI names (separate with a comma or space)</string>
+    <string name="sni_save">Save</string>
 </resources>

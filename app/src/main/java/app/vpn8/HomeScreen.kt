@@ -173,6 +173,10 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
     // TV: the remote has no pointer, so the big connect button takes focus right away.
     if (tv) LaunchedEffect(Unit) { runCatching { connectFocus.requestFocus() } }
 
+    // Custom SNI on the home screen: a button with the current name that opens a small editor.
+    var sniOpen by remember { mutableStateOf(false) }
+    val showSni = s.route.family == Family.AETHER && (s.protocol == Protocol.MASQUE || s.protocol == Protocol.MIM)
+
     val topBar: @Composable () -> Unit = {
         // ---- Top bar
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,6 +186,9 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                 stringResource(R.string.app_name), Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
             )
+            // Sends the app to the background (the VPN keeps running) so the TV home screen comes up.
+            IconBtn(Ico.HOME, { (ctx as? Activity)?.moveTaskToBack(true) })
+            Spacer(Modifier.width(8.dp))
             IconBtn(Ico.LOGS, openLogs)
             Spacer(Modifier.width(8.dp))
             IconBtn(Ico.SETTINGS, openSettings)
@@ -234,6 +241,17 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                 stringResource(R.string.last_drop, it), style = MaterialTheme.typography.bodySmall,
                 color = c.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)
             )
+        }
+        if (showSni) {
+            val names = Sni.names(s.sniList)
+            val label = when (s.sniMode) {
+                "auto" -> stringResource(R.string.sni_auto)
+                "base" -> stringResource(R.string.sni_base)
+                else -> if (names.isEmpty()) stringResource(R.string.sni_auto)
+                else names[0] + if (names.size > 1) " +${names.size - 1}" else ""
+            }
+            Spacer(Modifier.height(12.dp))
+            TonalPill(Ico.GLOBE, stringResource(R.string.sni_button, label), enabled = idle) { sniOpen = true }
         }
 
     }
@@ -335,6 +353,43 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (sniOpen) {
+        var draft by remember { mutableStateOf(if (s.sniMode == "custom") s.sniList else "") }
+        val good = Sni.names(draft)
+        val bad = Sni.invalid(draft)
+        val ok = good.isNotEmpty() && bad.isEmpty()
+        AlertDialog(
+            onDismissRequest = { sniOpen = false },
+            title = { Text(stringResource(R.string.sni_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextRow(
+                        stringResource(R.string.sni_list_line), draft, stringResource(R.string.sni_list_hint),
+                        isError = draft.isNotBlank() && !ok
+                    ) { draft = it }
+                    when {
+                        bad.isNotEmpty() -> Hint(stringResource(R.string.sni_invalid, bad.joinToString(", ")), error = true)
+                        good.isEmpty() -> Hint(stringResource(R.string.sni_empty), error = true)
+                        good.size == 1 -> Hint(stringResource(R.string.sni_one_note))
+                        else -> Hint(stringResource(R.string.sni_many_note, good.size))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = ok, onClick = {
+                    up { it.copy(sniMode = "custom", sniList = good.joinToString("\n")) }
+                    sniOpen = false
+                }) { Text(stringResource(R.string.sni_save)) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { up { it.copy(sniMode = "auto") }; sniOpen = false }) { Text(stringResource(R.string.sni_auto)) }
+                    TextButton(onClick = { sniOpen = false }) { Text(stringResource(R.string.cancel)) }
+                }
+            }
+        )
     }
 
     if (tv) {

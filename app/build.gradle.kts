@@ -12,8 +12,8 @@ android {
         applicationId = "app.vpn8"
         minSdk = 26
         targetSdk = 35
-        versionCode = 91
-        versionName = "8.8"
+        versionCode = 92
+        versionName = "8.10"
     }
 
     val ksPath = System.getenv("KEYSTORE_FILE")

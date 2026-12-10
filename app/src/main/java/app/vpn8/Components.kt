@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.sp
 
 enum class Ico {
     BACK, SETTINGS, LOGS, POWER, CHECK, CHEVRON, LOCK, DOWN, UP, BOLT, GLOBE, REFRESH,
-    COPY, SHARE, TRASH, INFO, CODE, SEND, PAUSE, PLAY, PASTE
+    COPY, SHARE, TRASH, INFO, CODE, SEND, PAUSE, PLAY, PASTE, HOME
 }
 
 @Composable
@@ -151,6 +151,11 @@ fun Icon8(ico: Ico, tint: Color, sz: Dp = 22.dp, modifier: Modifier = Modifier, 
             Ico.PAUSE -> { line(9f, 5f, 9f, 19f); line(15f, 5f, 15f, 19f) }
             Ico.PLAY -> poly(true, 8f, 5f, 19f, 12f, 8f, 19f)
             Ico.SEND -> { poly(true, 21f, 3f, 3f, 10.5f, 10f, 13f, 13f, 20f); line(10f, 13f, 21f, 3f) }
+            Ico.HOME -> {
+                poly(false, 3.5f, 11f, 12f, 3.5f, 20.5f, 11f)
+                poly(false, 6f, 9.5f, 6f, 20f, 18f, 20f, 18f, 9.5f)
+                poly(false, 10f, 20f, 10f, 14f, 14f, 14f, 14f, 20f)
+            }
             Ico.PASTE -> {
                 drawRoundRect(tint, topLeft = p(5f, 5f), size = Size(14f * u, 16f * u), cornerRadius = CornerRadius(2.5f * u), style = st)
                 drawRoundRect(tint, topLeft = p(9f, 2.5f), size = Size(6f * u, 4.5f * u), cornerRadius = CornerRadius(1.5f * u), style = st)

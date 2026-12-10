@@ -304,4 +304,8 @@
     <string name="sni_base_note">همیشه www.cloudflare.com، همان نام ثابت نسخه‌های قدیمی.</string>
     <string name="sni_auto_note">هسته فهرست نام‌های خودش را آزمایش می‌کند و بهترینِ قابل‌عبور را برمی‌دارد (روی شبکه‌هایی که www.cloudflare.com را می‌بندند کار می‌کند).</string>
     <string name="tv_no_vpn_dialog">این تلویزیون پنجره‌ی مجوز VPN را نشان نمی‌دهد. حالت VPN را در تنظیمات خاموش کنید تا از پروکسی محلی استفاده شود.</string>
+    <string name="sni_button">SNI: %1$s</string>
+    <string name="sni_dialog_title">SNI سفارشی</string>
+    <string name="sni_list_line">نام‌های SNI (با ویرگول یا فاصله جدا کنید)</string>
+    <string name="sni_save">ذخیره</string>
 </resources>
