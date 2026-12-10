@@ -86,8 +86,8 @@ data class Settings(
     val fxTransport: String = "h2",    // "h2" (HTTP/2) or "h3" (HTTP/3, QUIC)
     val fxIpVersion: String = "auto",  // IP version used to reach Mozilla: auto, ipv4 or ipv6
     val fxFallback: Boolean = true,    // Firefox alone cannot reach Mozilla: try again through Aether
-    val sniMode: String = "custom",    // MASQUE server name: "auto" (core picks the best), "base" (www.cloudflare.com) or "custom"
-    val sniList: String = "chatgpt.com", // custom mode: any number of names, one per line (or comma separated)
+    val sniMode: String = "auto",      // MASQUE server name: "auto" (the default: core picks the best), "base" (www.cloudflare.com) or "custom"
+    val sniList: String = "chatgpt.com", // custom mode: any number of names, one per line (or comma separated); chatgpt.com is the starting value
     val fxPingFails: Int = 5,          // Firefox routes only: failed probes in a row before the link counts as dead
     val fxAlertPercent: Int = 90,      // alert when an account has used this share of its data (0 = alerts off)
 )
@@ -274,6 +274,18 @@ object SettingsStore {
                 save(next)
             }
             prefs.edit().putInt("schema", 16).apply()
+        }
+        if (prefs.getInt("schema", 0) < 17) {
+            // The app starts in Auto SNI again. Custom is now switched on from the home screen. Only the
+            // untouched custom value (just chatgpt.com, which older builds forced) goes back to Auto;
+            // a custom list the person typed themselves, or base, stays.
+            val cur = _flow.value
+            if (cur.sniMode == "custom" && Sni.names(cur.sniList) == listOf("chatgpt.com")) {
+                val next = cur.copy(sniMode = "auto", sniList = Settings().sniList)
+                _flow.value = next
+                save(next)
+            }
+            prefs.edit().putInt("schema", 17).apply()
         }
     }
 
