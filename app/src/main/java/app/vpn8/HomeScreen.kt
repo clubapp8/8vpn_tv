@@ -43,10 +43,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -173,8 +171,8 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
     // TV: the remote has no pointer, so the big connect button takes focus right away.
     if (tv) LaunchedEffect(Unit) { runCatching { connectFocus.requestFocus() } }
 
-    // Custom SNI on the home screen: a button with the current name that opens a small editor.
-    var sniOpen by remember { mutableStateOf(false) }
+    // Custom SNI on the home screen: an on/off switch (off = Auto, the default; on = Custom only),
+    // with the name box right under it while it is on.
     val showSni = s.route.family == Family.AETHER && (s.protocol == Protocol.MASQUE || s.protocol == Protocol.MIM)
 
     val topBar: @Composable () -> Unit = {
@@ -243,15 +241,32 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
             )
         }
         if (showSni) {
-            val names = Sni.names(s.sniList)
-            val label = when (s.sniMode) {
-                "auto" -> stringResource(R.string.sni_auto)
-                "base" -> stringResource(R.string.sni_base)
-                else -> if (names.isEmpty()) stringResource(R.string.sni_auto)
-                else names[0] + if (names.size > 1) " +${names.size - 1}" else ""
-            }
+            val customOn = s.sniMode == "custom"
+            val good = Sni.names(s.sniList)
+            val bad = Sni.invalid(s.sniList)
             Spacer(Modifier.height(12.dp))
-            TonalPill(Ico.GLOBE, stringResource(R.string.sni_button, label), enabled = idle) { sniOpen = true }
+            Column(Modifier.fillMaxWidth().alpha(if (idle) 1f else 0.5f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SwitchRow(stringResource(R.string.sni_dialog_title), customOn) { on ->
+                    if (idle) up {
+                        if (on) it.copy(sniMode = "custom", sniList = if (Sni.names(it.sniList).isEmpty()) Settings().sniList else it.sniList)
+                        else it.copy(sniMode = "auto")
+                    }
+                }
+                if (customOn) {
+                    TextRow(
+                        stringResource(R.string.sni_list_line), s.sniList, stringResource(R.string.sni_list_hint),
+                        isError = s.sniList.isNotBlank() && bad.isNotEmpty()
+                    ) { v -> if (idle) up { it.copy(sniList = v) } }
+                    when {
+                        bad.isNotEmpty() -> Hint(stringResource(R.string.sni_invalid, bad.joinToString(", ")), error = true)
+                        good.isEmpty() -> Hint(stringResource(R.string.sni_empty), error = true)
+                        good.size == 1 -> Hint(stringResource(R.string.sni_one_note))
+                        else -> Hint(stringResource(R.string.sni_many_note, good.size))
+                    }
+                } else if (s.sniMode == "auto") {
+                    Hint(stringResource(R.string.sni_auto_note))
+                }
+            }
         }
 
     }
@@ -353,43 +368,6 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
             }
         }
         Spacer(Modifier.height(24.dp))
-    }
-
-    if (sniOpen) {
-        var draft by remember { mutableStateOf(if (s.sniMode == "custom") s.sniList else "") }
-        val good = Sni.names(draft)
-        val bad = Sni.invalid(draft)
-        val ok = good.isNotEmpty() && bad.isEmpty()
-        AlertDialog(
-            onDismissRequest = { sniOpen = false },
-            title = { Text(stringResource(R.string.sni_dialog_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextRow(
-                        stringResource(R.string.sni_list_line), draft, stringResource(R.string.sni_list_hint),
-                        isError = draft.isNotBlank() && !ok
-                    ) { draft = it }
-                    when {
-                        bad.isNotEmpty() -> Hint(stringResource(R.string.sni_invalid, bad.joinToString(", ")), error = true)
-                        good.isEmpty() -> Hint(stringResource(R.string.sni_empty), error = true)
-                        good.size == 1 -> Hint(stringResource(R.string.sni_one_note))
-                        else -> Hint(stringResource(R.string.sni_many_note, good.size))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = ok, onClick = {
-                    up { it.copy(sniMode = "custom", sniList = good.joinToString("\n")) }
-                    sniOpen = false
-                }) { Text(stringResource(R.string.sni_save)) }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { up { it.copy(sniMode = "auto") }; sniOpen = false }) { Text(stringResource(R.string.sni_auto)) }
-                    TextButton(onClick = { sniOpen = false }) { Text(stringResource(R.string.cancel)) }
-                }
-            }
-        )
     }
 
     if (tv) {
