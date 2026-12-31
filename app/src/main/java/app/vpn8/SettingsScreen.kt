@@ -156,7 +156,7 @@ fun SettingsScreen(
                 Field(stringResource(R.string.transport)) {
                     Chips(listOf("h3" to "HTTP/3 (QUIC)", "h2" to "HTTP/2 (TCP)"), s.carrier) { v -> up { it.copy(carrier = v) } }
                 }
-                if (s.protocol == Protocol.MASQUE || s.protocol == Protocol.MIM) {
+                if (s.protocol == Protocol.MASQUE || s.protocol == Protocol.GOOL || s.protocol == Protocol.MIM) {
                     Field(stringResource(R.string.sni_mode)) {
                         Chips(
                             listOf("auto" to stringResource(R.string.sni_auto), "base" to stringResource(R.string.sni_base), "custom" to stringResource(R.string.sni_custom)),
@@ -244,6 +244,20 @@ fun SettingsScreen(
                 Hint(stringResource(R.string.fx_http_note))
             }
 
+            // ---- Lantern
+            CollapsibleGroup(stringResource(R.string.core_lantern), open == "lantern", { toggle("lantern") }) {
+                val profile = LanternProfile.MAIN
+                LanternAccountPanel(idle, profile)
+                LanternUsageBar(profile)
+                LanternLocationButton(enabled = st.phase != Phase.STOPPING, idle = idle, inPanel = true, profile = profile) {
+                    if (!idle && s.route.usesLantern) TunnelService.selectLantern(ctx)
+                }
+                LanternPanel(profile, enabled = st.phase != Phase.STOPPING) {
+                    if (!idle && s.route.usesLantern) Toast.makeText(ctx, R.string.restart_note, Toast.LENGTH_SHORT).show()
+                }
+                LanternRecreateButton(idle, profile)
+            }
+
             // ---- Proxy ports (SOCKS5 / HTTP, this phone only)
             val exitPort = ArgBuilder.exitPort(s)
             CollapsibleGroup(
@@ -297,6 +311,7 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     File(ctx.filesDir, "aether").deleteRecursively()
+                    File(ctx.filesDir, "aether288").deleteRecursively()
                     ctx.cacheDir.deleteRecursively()
                     confirmClear = false
                     Toast.makeText(ctx, R.string.cleared, Toast.LENGTH_SHORT).show()

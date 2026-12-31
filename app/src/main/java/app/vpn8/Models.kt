@@ -10,7 +10,7 @@ const val PSIPHON_PORT = 1821
 const val DEFAULT_MAX_TRIES = 3
 const val DEFAULT_RETRY_DELAY_MS = 1000
 
-enum class Family { AETHER, PSIPHON, TOR, FIREFOX }
+enum class Family { AETHER, PSIPHON, TOR, FIREFOX, LANTERN }
 
 enum class Route(val family: Family) {
     AETHER(Family.AETHER),
@@ -23,10 +23,13 @@ enum class Route(val family: Family) {
     TOR_ONLY(Family.TOR),
     TOR_REVERSE(Family.TOR),
     /** Firefox VPN (Mozilla's servers): its own core, never chained with another one. */
-    FIREFOX(Family.FIREFOX);
+    FIREFOX(Family.FIREFOX),
+    /** Lantern (lancore): its own core, never chained. */
+    LANTERN(Family.LANTERN);
 
     val usesPsiphon get() = this == AETHER_PSIPHON || this == PSIPHON_ONLY || this == PSIPHON_REVERSE
     val usesFirefox get() = this == FIREFOX || this == AETHER_FIREFOX
+    val usesLantern get() = this == LANTERN
     val usesTor get() = this == AETHER_TOR || this == TOR_ONLY || this == TOR_REVERSE
     val noWarp get() = this == PSIPHON_ONLY || this == TOR_ONLY
     val reverse get() = this == PSIPHON_REVERSE || this == TOR_REVERSE
@@ -90,6 +93,7 @@ data class Settings(
     val sniList: String = "chatgpt.com", // custom mode: any number of names, one per line (or comma separated); chatgpt.com is the starting value
     val fxPingFails: Int = 5,          // Firefox routes only: failed probes in a row before the link counts as dead
     val fxAlertPercent: Int = 90,      // alert when an account has used this share of its data (0 = alerts off)
+    val aetherVer: String = AETHER_250, // which Aether core runs: AETHER_250 (default) or AETHER_288
 )
 
 private fun Settings.fxModeLabel(): String = when (fxMode) {
@@ -100,6 +104,9 @@ private fun Settings.fxModeLabel(): String = when (fxMode) {
 
 /** Internal SOCKS5 port of Aether when it feeds the Firefox core (Aether → Firefox). Loopback only. */
 const val AETHER_FX_PORT = 1823
+
+const val AETHER_250 = "2.5.0"
+const val AETHER_288 = "2.8.8"
 
 /** What the Firefox core's -country flag gets: "" = recommended, "fastest", or a country code. */
 fun Settings.fxCountryArg(): String = when (fxMode) {
@@ -155,6 +162,7 @@ fun Settings.activeLabel(): String = when (route) {
     Route.TOR_REVERSE -> "Tor → MASQUE (HTTP/2)"
     Route.AETHER_FIREFOX -> "${protocol.label} → Firefox · " + fxModeLabel()
     Route.FIREFOX -> "Firefox VPN · " + fxModeLabel()
+    Route.LANTERN -> "Lantern"
 }
 
 object SettingsStore {
@@ -353,6 +361,7 @@ object SettingsStore {
             sniMode = str("sniMode", d.sniMode).takeIf { it == "auto" || it == "base" || it == "custom" } ?: d.sniMode,
             sniList = str("sniList", d.sniList),
             fxIpVersion = str("fxIpVersion", d.fxIpVersion).takeIf { it in setOf("auto", "ipv4", "ipv6") } ?: d.fxIpVersion,
+            aetherVer = str("aetherVer", d.aetherVer).takeIf { it == AETHER_250 || it == AETHER_288 } ?: d.aetherVer,
             fxAlertPercent = prefs.getInt("fxAlertPercent", d.fxAlertPercent).coerceIn(0, 100),
         )
     }
@@ -381,6 +390,7 @@ object SettingsStore {
             .putString("fxTransport", s.fxTransport).putString("fxIpVersion", s.fxIpVersion).putBoolean("fxFallback", s.fxFallback).putInt("fxPingFails", s.fxPingFails)
             .putString("sniMode", s.sniMode).putString("sniList", s.sniList)
             .putInt("fxAlertPercent", s.fxAlertPercent)
+            .putString("aetherVer", s.aetherVer)
             .apply()
     }
 }

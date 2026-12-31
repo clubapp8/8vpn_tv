@@ -173,7 +173,7 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
 
     // Custom SNI on the home screen: an on/off switch (off = Auto, the default; on = Custom only),
     // with the name box right under it while it is on.
-    val showSni = s.route.family == Family.AETHER && (s.protocol == Protocol.MASQUE || s.protocol == Protocol.MIM)
+    val showSni = s.route.family == Family.AETHER && (s.protocol == Protocol.MASQUE || s.protocol == Protocol.GOOL || s.protocol == Protocol.MIM)
 
     val topBar: @Composable () -> Unit = {
         // ---- Top bar
@@ -240,6 +240,21 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                 color = c.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)
             )
         }
+        // Which Aether core runs: two buttons side by side, right above SNI.
+        if (s.route.family == Family.AETHER) {
+            Spacer(Modifier.height(12.dp))
+            Segmented(
+                listOf(AETHER_250 to "Aether $AETHER_250", AETHER_288 to "Aether $AETHER_288"),
+                s.aetherVer, idle
+            ) { v -> up { it.copy(aetherVer = v) } }
+        }
+        if (s.route.usesLantern) {
+            Spacer(Modifier.height(12.dp))
+            LanternLocationButton(enabled = st.phase != Phase.STOPPING, idle = idle) {
+                if (!idle) TunnelService.selectLantern(ctx)
+            }
+            LanternUsageBar()
+        }
         if (showSni) {
             val customOn = s.sniMode == "custom"
             val good = Sni.names(s.sniList)
@@ -286,7 +301,7 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
             AppCard {
                 Text(
                     stringResource(R.string.proxy_info, "127.0.0.1:${s.socksPort}") +
-                        if (s.httpActive) "   " + stringResource(R.string.http_info, "127.0.0.1:${if (s.route.usesFirefox) s.socksPort else s.httpPort}") else "",
+                        if (s.httpActive) "   " + stringResource(R.string.http_info, "127.0.0.1:${if (s.route.usesFirefox || s.route.usesLantern) s.socksPort else s.httpPort}") else "",
                     modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace
                 )
             }
@@ -316,7 +331,8 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                 Segmented(
                     listOf(
                         Family.AETHER to stringResource(R.string.core_aether),
-                        Family.FIREFOX to stringResource(R.string.core_firefox)
+                        Family.FIREFOX to stringResource(R.string.core_firefox),
+                        Family.LANTERN to stringResource(R.string.core_lantern)
                     ),
                     if (!idle && fxPeek) Family.FIREFOX else s.route.family, idle,
                     // While connected only two tabs work: Firefox (shows the account button) and the
@@ -327,7 +343,7 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                         if (fam == Family.FIREFOX && s.route.family != Family.FIREFOX) fxPeek = !fxPeek
                         else if (fam == s.route.family) fxPeek = false
                     } else if (s.route.family != fam) up {
-                        it.copy(route = when (fam) { Family.FIREFOX -> Route.FIREFOX; else -> Route.AETHER })
+                        it.copy(route = when (fam) { Family.FIREFOX -> Route.FIREFOX; Family.LANTERN -> Route.LANTERN; else -> Route.AETHER })
                     }
                 }
                 val summary = s.activeLabel()
@@ -432,11 +448,16 @@ private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccoun
             Field(stringResource(R.string.protocol)) {
                 Chips(Protocol.values().map { it to it.label }, s.protocol, enabled) { v -> up { it.copy(protocol = v) } }
             }
-            if (s.protocol == Protocol.MASQUE || s.protocol == Protocol.MIM) {
+            if (s.protocol == Protocol.MASQUE || s.protocol == Protocol.GOOL || s.protocol == Protocol.MIM) {
                 Field(stringResource(R.string.transport)) {
                     Chips(listOf("h3" to "HTTP/3 (QUIC)", "h2" to "HTTP/2 (TCP)"), s.carrier, enabled) { v -> up { it.copy(carrier = v) } }
                 }
             }
+        }
+        Family.LANTERN -> {
+            LanternLocationButton(enabled = enabled, idle = enabled, inPanel = true) {}
+            LanternRoutingChips(enabled = enabled) {}
+            Text(stringResource(R.string.lantern_hint), style = MaterialTheme.typography.bodySmall)
         }
         // Psiphon / Tor are no longer offered in the UI.
         Family.PSIPHON, Family.TOR -> Unit

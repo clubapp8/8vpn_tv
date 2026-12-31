@@ -60,6 +60,8 @@ class TunnelService : VpnService() {
     /** Last time the TUN engine reported data arriving for the apps (SystemClock.elapsedRealtime). */
     @Volatile private var lastRxAt = 0L
     private var psiSlot = 0
+    /** A new Lantern location was chosen: restart the attempt. */
+    @Volatile private var relocateRequested = false
     private var wake: PowerManager.WakeLock? = null
     private var wifi: WifiManager.WifiLock? = null
 
@@ -87,6 +89,7 @@ class TunnelService : VpnService() {
         when (intent?.action) {
             ACTION_STOP -> stopSession()
             ACTION_RESCAN -> if (Engine.status.value.phase == Phase.CONNECTED) rescanRequested = true
+            ACTION_LANTERN_SELECT -> if (job?.isActive == true) selectLantern() else stopSelf(startId)
             else -> startSession()
         }
         // STICKY: if the system or the phone maker's battery manager kills the process while the VPN
@@ -117,6 +120,7 @@ class TunnelService : VpnService() {
         networkChanged = false
         psiSlot = 0
         fxChained = false
+        relocateRequested = false
         watchNetwork()
         job = scope.launch { run(s) }
     }
@@ -176,7 +180,7 @@ class TunnelService : VpnService() {
             add(s.socksPort)
             if (s.route.usesPsiphon && s.route != Route.PSIPHON_ONLY) add(PSIPHON_PORT)
             if (s.route.usesTor && s.route != Route.TOR_ONLY) add(TOR_PORT)
-            if (s.httpActive && !s.route.usesFirefox) add(s.httpPort)
+            if (s.httpActive && !s.route.usesFirefox && !s.route.usesLantern) add(s.httpPort)
             if (s.route == Route.AETHER_FIREFOX || (s.route == Route.FIREFOX && s.fxFallback)) add(AETHER_FX_PORT)
         }.distinct()
         val busy = withContext(Dispatchers.IO) { ports.firstOrNull { portOpen(it) } }
@@ -189,6 +193,7 @@ class TunnelService : VpnService() {
             val attempt = failures + 1
             Engine.status.value = Status(if (everUp) Phase.RECONNECTING else Phase.CONNECTING, attempt)
             if (everUp) awaitNetwork()
+            relocateRequested = false
             val fresh = cycle > 0 || forceFresh
             forceFresh = false
             Engine.log("Starting core, attempt $attempt of ${s.tries()}" + if (fresh) " (fresh scan)" else "")
@@ -228,6 +233,11 @@ class TunnelService : VpnService() {
                     delay(s.retryMs())
                     continue
                 }
+                if (relocateRequested) {
+                    Engine.log("Location changed, reconnecting")
+                    stopCore()
+                    continue
+                }
                 if (rescanRequested) {
                     Engine.lastReason.value = getString(R.string.reason_rescan)
                     rescanRequested = false
@@ -257,6 +267,13 @@ class TunnelService : VpnService() {
                     stopCore()
                     finish(fatal)
                     return
+                }
+                // The attempt was cut short by a new location: not a failure.
+                if (relocateRequested) {
+                    failures = 0
+                    cycle = 0
+                    stopCore()
+                    continue
                 }
                 failures++
                 Engine.lastReason.value = getString(R.string.reason_start, attempt)
@@ -330,6 +347,7 @@ class TunnelService : VpnService() {
     // ------------------------------------------------------------------- core
 
     private suspend fun startCore(s: Settings, port: Int, fresh: Boolean): Boolean {
+        if (s.route == Route.LANTERN) return startLantern(port)
         if (s.route == Route.FIREFOX) {
             if (!fxChained) {
                 if (startFirefox(s, port)) return true
@@ -346,6 +364,52 @@ class TunnelService : VpnService() {
         }
         if (s.route == Route.AETHER_FIREFOX) return startChained(s, port, fresh)
         return startAether(s, port, fresh)
+    }
+
+    /** A connected core changes server itself; an attempt still in progress starts again. */
+    private fun selectLantern() {
+        val c = core as? LanternCore
+        if (c == null || !c.ready) { relocateRequested = true; return }
+        scope.launch(Dispatchers.IO) {
+            if (!c.select(LanternCore.savedServer(this@TunnelService, c.profile))) relocateRequested = true
+        }
+    }
+
+    /** Lantern on the app's SOCKS port. A saved server that fails is replaced once by the automatic one. */
+    private suspend fun startLantern(port: Int): Boolean {
+        withContext(Dispatchers.IO) { Leftovers.kill() }
+        fxFatal = null
+        relocateRequested = false
+        if (!LanternCore(this).available) { fxFatal = getString(R.string.lantern_err_missing); return false }
+        val saved = LanternCore.savedServer(this)
+        if (runLantern(port, saved)) return true
+        // A new choice cut the attempt short: the next one reads it.
+        if (relocateRequested || saved == null || !currentCoroutineContext().isActive) return false
+        Engine.log("Lantern: the saved server did not connect, trying automatic")
+        stopCore()
+        return runLantern(port, null)
+    }
+
+    /** Ready once lancore reports "connected". */
+    private suspend fun runLantern(
+        port: Int, server: String?, profile: LanternProfile = LanternProfile.MAIN,
+    ): Boolean {
+        val c = LanternCore(this, profile)
+        core = c
+        try {
+            withContext(Dispatchers.IO) { c.start(port, server) }
+        } catch (e: Exception) {
+            Engine.log("Could not start the Lantern core: ${e.message}")
+            return false
+        }
+        // Longer than lancore's own 90 s limit, so that its error reaches the log.
+        val deadline = SystemClock.elapsedRealtime() + 120_000L
+        while (currentCoroutineContext().isActive && SystemClock.elapsedRealtime() < deadline) {
+            if (!c.alive || c.failure != null || relocateRequested) return false
+            if (c.ready && withContext(Dispatchers.IO) { portOpen(port) }) return true
+            delay(300)
+        }
+        return false
     }
 
     /** Aether first, on its own loopback port; the Firefox core then reaches Mozilla through it. */
@@ -367,7 +431,7 @@ class TunnelService : VpnService() {
         val c = CoreProcess(this)
         core = c
         try {
-            c.start(ArgBuilder.build(this, s, fresh, psiSlot))
+            c.start(ArgBuilder.build(this, s, fresh, psiSlot), s.aetherVer)
         } catch (e: Exception) {
             Engine.log("Could not start core: ${e.message}")
             return false
@@ -520,13 +584,15 @@ class TunnelService : VpnService() {
         // link is noticed after about 2 x 12 s), at least 10 s between probes, and data that arrived
         // in the last 20 s counts as proof that the link is alive. The failure limit is its own setting.
         val fx = s.route.usesFirefox
-        val timeout = if (slow) 25_000 else if (fx) 12_000 else 8_000
+        // Lantern moves to another server by itself, so it gets the same patience as Firefox VPN.
+        val selfHealing = s.route.usesLantern
+        val timeout = if (slow) 25_000 else if (fx || selfHealing) 12_000 else 8_000
         val limit = if (slow) maxOf(s.pingLimit(), 5) else s.pingLimit()
-        val ticks = (if (slow) maxOf(s.pingEverySec(), 8) else if (fx) maxOf(s.pingEverySec(), 10) else s.pingEverySec()) * 2
-        val aliveWindowMs = if (slow || fx) 20_000L else 0L
+        val ticks = (if (slow) maxOf(s.pingEverySec(), 8) else if (fx || selfHealing) maxOf(s.pingEverySec(), 10) else s.pingEverySec()) * 2
+        val aliveWindowMs = if (slow || fx || selfHealing) 20_000L else 0L
         var fails = 0
         while (currentCoroutineContext().isActive) {
-            if (rescanRequested || networkChanged) return
+            if (rescanRequested || networkChanged || relocateRequested) return
             if (core?.alive != true) {
                 Engine.log("Core is not running anymore")
                 Engine.lastReason.value = getString(R.string.reason_core)
@@ -536,7 +602,7 @@ class TunnelService : VpnService() {
                 Socks.httpGet(port, "cp.cloudflare.com", "/generate_204", timeout)
                     ?: Socks.httpGet(port, "www.gstatic.com", "/generate_204", timeout)
             }
-            if (networkChanged) return
+            if (networkChanged || relocateRequested) return
             val now = SystemClock.elapsedRealtime()
             val recentData = Engine.rxBps.value > 0 || (aliveWindowMs > 0 && now - lastRxAt < aliveWindowMs)
             if (r != null) {
@@ -557,7 +623,7 @@ class TunnelService : VpnService() {
             }
             // Wait between probes, but react to a rescan request or a network change within half a second.
             repeat(ticks) {
-                if (rescanRequested || networkChanged) return
+                if (rescanRequested || networkChanged || relocateRequested) return
                 delay(500)
             }
         }
@@ -660,7 +726,7 @@ class TunnelService : VpnService() {
         // so the TUN keeps real resolver addresses and no fake-address mode is needed.
         val useSb = s.tunEngine == "singbox" && SingBox.available
         if (s.tunEngine == "singbox" && !useSb) Engine.log("sing-box library is not in this build, using hev-socks5-tunnel")
-        val remoteDns = !useSb && (s.route.slow || s.route.usesFirefox || s.tunEngine == "hev-tcp")
+        val remoteDns = !useSb && (s.route.slow || s.route.usesFirefox || s.route.usesLantern || s.tunEngine == "hev-tcp")
         val v6 = s.ipVersion != "4" && !s.route.slow && !remoteDns
         if (v6) {
             b.addAddress("fc00::1", 128)
@@ -1001,6 +1067,11 @@ class TunnelService : VpnService() {
         private const val NOTIF_ID = 8
         const val ACTION_STOP = "app.vpn8.STOP"
         const val ACTION_RESCAN = "app.vpn8.RESCAN"
+        const val ACTION_LANTERN_SELECT = "app.vpn8.LANTERN_SELECT"
+
+        fun selectLantern(ctx: Context) {
+            ctx.startService(Intent(ctx, TunnelService::class.java).setAction(ACTION_LANTERN_SELECT))
+        }
         private const val SLOW_BPS = 150_000L // below ~150 KB/s the link is treated as unusable
 
         fun rescan(ctx: Context) {

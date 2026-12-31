@@ -16,8 +16,11 @@ object ArgBuilder {
 
     private fun csv(v: String) = v.split(',', '\n', ' ', ';').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(",")
 
+    /** Each core version has its own folder, so one never reads files the other wrote. */
+    fun coreDirName(ver: String) = if (ver == AETHER_288) "aether288" else "aether"
+
     fun build(ctx: Context, s: Settings, fresh: Boolean, psiSlot: Int = 0): List<String> {
-        val dir = File(ctx.filesDir, "aether")
+        val dir = File(ctx.filesDir, coreDirName(s.aetherVer))
         val nl = ctx.applicationInfo.nativeLibraryDir
         val a = ArrayList<String>()
         val r = s.route
@@ -33,7 +36,7 @@ object ArgBuilder {
             Route.AETHER_TOR -> a += "--tor"
             Route.TOR_ONLY -> a += "--tor-only"
             Route.TOR_REVERSE -> a += "--tor-reverse"
-            Route.AETHER, Route.AETHER_FIREFOX, Route.FIREFOX -> {}
+            Route.AETHER, Route.AETHER_FIREFOX, Route.FIREFOX, Route.LANTERN -> {}
         }
 
         if (!r.noWarp) {
@@ -47,7 +50,7 @@ object ArgBuilder {
                 Protocol.MIM -> a += listOf("--protocol", "mim")
             }
             if (r.reverse) a += "--h2"
-            else if (proto == Protocol.MASQUE || proto == Protocol.MIM) a += if (s.carrier == "h2") "--h2" else "--h3"
+            else if (proto == Protocol.MASQUE || proto == Protocol.MIM || proto == Protocol.GOOL) a += if (s.carrier == "h2") "--h2" else "--h3"
 
             // Custom gateway: naming a peer makes the core skip scanning. Invalid text is ignored.
             val ep = Endpoints.clean(s.endpoint)
@@ -61,6 +64,7 @@ object ArgBuilder {
                 Protocol.WIREGUARD -> if (ep != null) a += listOf("--peer", ep)
                 Protocol.GOOL -> {
                     if (ep != null) a += listOf("--peer", ep)
+                    if (ep != null && h2) a += listOf("--h2-peer", ep)
                     if (ep2 != null) a += listOf("--gool-peer", ep2)
                 }
                 Protocol.GOOL_CLASSIC -> {
@@ -77,15 +81,12 @@ object ArgBuilder {
             //   auto   : the core tests its own list and uses the best name that passes (the default, no flag)
             //   base   : always www.cloudflare.com
             //   custom : one name is sent as it is; several names replace the list that auto chooses from
-            if (proto == Protocol.MASQUE || proto == Protocol.MIM) {
+            if (proto == Protocol.MASQUE || proto == Protocol.GOOL || proto == Protocol.MIM) {
                 when (s.sniMode) {
-                    "base" -> a += listOf("--masque-sni", "base")
+                    "base" -> a += listOf("--masque-sni", "www.cloudflare.com")
                     "custom" -> {
                         val names = Sni.names(s.sniList)
-                        when {
-                            names.size == 1 -> a += listOf("--masque-sni", names[0])
-                            names.size > 1 -> a += listOf("--masque-sni", "auto", "--masque-sni-list", names.joinToString(","))
-                        }
+                        if (names.isNotEmpty()) a += listOf("--masque-sni", names.joinToString(","))
                     }
                 }
             }
